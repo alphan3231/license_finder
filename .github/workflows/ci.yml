@@ -125,7 +125,7 @@ jobs:
         ruby: ["3.2", "3.3", "3.4", "4.0", "head"]
     name: spec (${{ matrix.ruby }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: read
@@ -194,7 +194,7 @@ jobs:
         shard: ${{ fromJSON(needs.feature-shards.outputs.shards) }}
     name: features (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: read
