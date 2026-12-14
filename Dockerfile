@@ -272,6 +272,50 @@ RUN apt -q update && apt install -y autoconf libffi-dev libgdbm-dev libreadline-
 ENV PATH=/root/.local/share/mise/installs/ruby/${RUBY_VERSION}/bin:$PATH
 RUN gem update --system && gem install bundler
 
+# CI runs the specs with no network. Some specs run mvn and gradle on these fixtures,
+# so run the same commands here to download what they need into ~/.m2 and ~/.gradle.
+FROM toolchain AS ci
+# On a 429, Maven waits up to 315 seconds for each file. Fail after one 5-second wait instead,
+# and stop a stalled download after 60 seconds instead of 30 minutes.
+ENV MAVEN_OPTS="-Dmaven.wagon.httpconnectionManager.maxBackoffSeconds=10 -Dmaven.wagon.rto=60000"
+# Gradle deletes the Gradle 5.2.1 distribution and caches after 30 days without use, and the image keeps their build-time dates.
+RUN mkdir -p /root/.gradle && echo org.gradle.cache.cleanup=false >> /root/.gradle/gradle.properties
+COPY spec/fixtures/maven-with-subprojects /tmp/fixtures/maven-with-subprojects
+COPY spec/fixtures/gradle-with-subprojects /tmp/fixtures/gradle-with-subprojects
+RUN set -e; \
+    for pom in $(find /tmp/fixtures/maven-with-subprojects -name pom.xml); do \
+      (cd "$(dirname "$pom")" && mvn help:evaluate -Dexpression=project.parent -q -Doutput=/dev/null); \
+    done; \
+    cd /tmp/fixtures/gradle-with-subprojects; \
+    ./gradlew --no-daemon properties > /dev/null; \
+    for build in */build.gradle; do \
+      (cd "$(dirname "$build")" && gradle --no-daemon properties > /dev/null); \
+    done; \
+    rm -rf /tmp/fixtures
+
+# The jvm feature shard also runs with no network, so run its mvn, gradle and sbt commands on its fixtures.
+COPY features/fixtures/pom.xml /tmp/fixtures/maven/pom.xml
+COPY features/fixtures/pom_no_deps.xml /tmp/fixtures/maven-no-deps/pom.xml
+COPY features/fixtures/build.gradle /tmp/fixtures/gradle/bare-gradle/build.gradle
+COPY features/fixtures/single-module-gradle /tmp/fixtures/gradle/single-module-gradle
+COPY features/fixtures/multi-module-gradle /tmp/fixtures/gradle/multi-module-gradle
+COPY features/fixtures/file-based-libs-gradle /tmp/fixtures/gradle/file-based-libs-gradle
+COPY features/fixtures/alternate-build-file-gradle /tmp/fixtures/gradle/alternate-build-file-gradle
+COPY features/fixtures/kts-build-file-gradle /tmp/fixtures/gradle/kts-build-file-gradle
+COPY features/fixtures/sbt /tmp/fixtures/sbt
+RUN set -e; \
+    for dir in /tmp/fixtures/maven /tmp/fixtures/maven-no-deps; do \
+      (cd "$dir" \
+        && mvn -q install \
+        && mvn -q org.codehaus.mojo:license-maven-plugin:download-licenses \
+        && mvn help:evaluate -Dexpression=settings.localRepository -q -Doutput=/dev/null); \
+    done; \
+    for dir in /tmp/fixtures/gradle/*; do \
+      (cd "$dir" && gradle --no-daemon downloadLicenses properties > /dev/null); \
+    done; \
+    (cd /tmp/fixtures/sbt && sbt update dumpLicenseReport); \
+    rm -rf /tmp/fixtures
+
 FROM toolchain
 
 # install license_finder

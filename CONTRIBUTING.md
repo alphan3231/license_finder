@@ -10,10 +10,10 @@
 
 ## Running Tests
 
-The tests need every package manager that License Finder supports, so run them in the toolchain image, which is the `toolchain` stage of the `Dockerfile`:
+The tests need every package manager that License Finder supports, so run them in the toolchain image. It is the `ci` stage of the `Dockerfile`: the `toolchain` stage plus the JVM dependencies that the tests download.
 
 ```
-docker build --target toolchain -t license_finder-toolchain .
+docker build --target ci -t license_finder-toolchain .
 docker run --rm -it -v "$PWD:/LicenseFinder" -w /LicenseFinder -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/LicenseFinder license_finder-toolchain bin/ci
 ```
 
