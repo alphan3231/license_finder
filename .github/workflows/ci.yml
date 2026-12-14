@@ -32,6 +32,23 @@ jobs:
       - run: bundle install
       - run: bundle exec rubocop
 
+  lint-actions:
+    name: GitHub Actions audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run actionlint
+        uses: rhysd/actionlint@393031adb9afb225ee52ae2ccd7a5af5525e03e8 # v1.7.11
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@3dc1ecc9bcb9e94e9b2c709687979e1298497054 # v0.6.2
+        with:
+          advanced-security: false
+
   # The toolchain image is the Dockerfile's "ci" stage: the "toolchain" stage plus the JVM dependencies that the tests download.
   # Its tag is a hash of the Dockerfile, swift-all-keys.asc and all the fixtures, with their paths and modes.
   # Pull requests from forks and from Dependabot cannot push to GHCR, so when the image is missing they build it and pass it as an artifact.
