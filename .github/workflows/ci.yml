@@ -23,6 +23,7 @@ concurrency:
 jobs:
   rubocop:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     container: ruby:3.2.3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,7 +32,8 @@ jobs:
       - run: bundle install
       - run: bundle exec rubocop
 
-  # The toolchain image is the Dockerfile's "ci" stage, tagged by a hash of the files that the stage reads: Dockerfile, swift-all-keys.asc and the fixtures it copies.
+  # The toolchain image is the Dockerfile's "ci" stage: the "toolchain" stage plus the JVM dependencies that the tests download.
+  # Its tag is a hash of the Dockerfile, swift-all-keys.asc and all the fixtures, with their paths and modes.
   # Pull requests from forks and from Dependabot cannot push to GHCR, so when the image is missing they build it and pass it as an artifact.
   # Scheduled builds, and manual builds with from-zero checked, ignore the cache and push a "from-zero-<hash>" tag that nothing else uses, so upstream drift fails that run alone.
   # The three build steps must take the same build parameters, and the hash must cover any build-arg.
@@ -62,11 +64,7 @@ jobs:
           FROM_ZERO: ${{ github.event_name == 'schedule' || inputs.from-zero }}
         run: |
           repository="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/license_finder-toolchain"
-          stage_inputs=(Dockerfile swift-all-keys.asc
-            spec/fixtures/maven-with-subprojects spec/fixtures/gradle-with-subprojects
-            features/fixtures/pom.xml features/fixtures/pom_no_deps.xml features/fixtures/build.gradle features/fixtures/sbt
-            features/fixtures/{single-module,multi-module,file-based-libs,alternate-build-file,kts-build-file}-gradle)
-          hash="$(git ls-files -z "${stage_inputs[@]}" | xargs -0 cat | sha256sum | cut -c1-16)"
+          hash="$(git ls-tree -r HEAD -- Dockerfile swift-all-keys.asc spec/fixtures features/fixtures | sha256sum | cut -c1-16)"
           image="${repository}:${hash}"
           if [[ "${FROM_ZERO}" == "true" ]]; then
             build=from-zero

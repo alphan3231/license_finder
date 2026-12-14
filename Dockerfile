@@ -275,11 +275,16 @@ RUN gem update --system && gem install bundler
 # CI runs the specs with no network. Some specs run mvn and gradle on these fixtures,
 # so run the same commands here to download what they need into ~/.m2 and ~/.gradle.
 FROM toolchain AS ci
+# On a 429, Maven waits up to 315 seconds for each file. Fail after one 5-second wait instead,
+# and stop a stalled download after 60 seconds instead of 30 minutes.
+ENV MAVEN_OPTS="-Dmaven.wagon.httpconnectionManager.maxBackoffSeconds=10 -Dmaven.wagon.rto=60000"
+# Gradle deletes the Gradle 5.2.1 distribution and caches after 30 days without use, and the image keeps their build-time dates.
+RUN mkdir -p /root/.gradle && echo org.gradle.cache.cleanup=false >> /root/.gradle/gradle.properties
 COPY spec/fixtures/maven-with-subprojects /tmp/fixtures/maven-with-subprojects
 COPY spec/fixtures/gradle-with-subprojects /tmp/fixtures/gradle-with-subprojects
 RUN set -e; \
     for pom in $(find /tmp/fixtures/maven-with-subprojects -name pom.xml); do \
-      (cd "$(dirname "$pom")" && mvn help:evaluate -Dexpression=project.parent -q -DforceStdout > /dev/null); \
+      (cd "$(dirname "$pom")" && mvn help:evaluate -Dexpression=project.parent -q -Doutput=/dev/null); \
     done; \
     cd /tmp/fixtures/gradle-with-subprojects; \
     ./gradlew --no-daemon properties > /dev/null; \
@@ -303,12 +308,12 @@ RUN set -e; \
       (cd "$dir" \
         && mvn -q install \
         && mvn -q org.codehaus.mojo:license-maven-plugin:download-licenses \
-        && mvn help:evaluate -Dexpression=settings.localRepository -q -DforceStdout > /dev/null); \
+        && mvn help:evaluate -Dexpression=settings.localRepository -q -Doutput=/dev/null); \
     done; \
     for dir in /tmp/fixtures/gradle/*; do \
       (cd "$dir" && gradle --no-daemon downloadLicenses properties > /dev/null); \
     done; \
-    (cd /tmp/fixtures/sbt && sbt update dumpLicenseReport > /dev/null); \
+    (cd /tmp/fixtures/sbt && sbt update dumpLicenseReport); \
     rm -rf /tmp/fixtures
 
 FROM toolchain
