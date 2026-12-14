@@ -30,12 +30,12 @@ docker run --rm -it -v "$PWD:/LicenseFinder" -w /LicenseFinder -e GIT_CONFIG_COU
 
 ## Useful Tips
 
-To build the docker image simply call `docker build .` or explicitly pass the `Dockerfile`. Prebuilt versions of the
-dockerfile can also be found on [Dockerhub](https://hub.docker.com/r/licensefinder/license_finder/tags/).
+To build the docker image simply call `docker build .` or explicitly pass the `Dockerfile`. Prebuilt images
+are at [ghcr.io/sparklemotion/license_finder](https://github.com/sparklemotion/license_finder/pkgs/container/license_finder).
 
 To launch the docker image and interact with it via bash:
 ```
-docker run -v $PWD:/scan -it licensefinder/license_finder /bin/bash -l
+docker run -v $PWD:/scan -it ghcr.io/sparklemotion/license_finder /bin/bash -l
 
 ```
 `-v $PWD:/scan` will mount the current working directory to the /scan path.
@@ -100,7 +100,7 @@ To successfully run the test suite, you will need the following installed:
 - dotnet
 - Conda (requires python)
 
-The [LicenseFinder docker image](https://hub.docker.com/r/licensefinder/license_finder/) already contains these dependencies.
+The [LicenseFinder docker image](https://github.com/sparklemotion/license_finder/pkgs/container/license_finder) already contains these dependencies.
 
 If you run `rake check_dependencies`, you'll see exactly which package managers you're missing.
 
@@ -126,3 +126,15 @@ JAVA_OPTS='-client -XX:+TieredCompilation -XX:TieredStopAtLevel=1' JRUBY_OPTS='-
 ### Gradle
 
 You'll need a gradle version >= 1.8.
+
+## Releasing
+
+The [Release workflow](.github/workflows/release.yml) publishes the gem to rubygems.org and the image to `ghcr.io/sparklemotion/license_finder`. Do not run `rake release` locally.
+
+1. Update `VERSION` and `CHANGELOG.md`, commit to `main`, push `main`, and wait for CI to pass on that commit.
+2. Tag that commit and push only that tag: `git tag v7.2.2 && git push origin v7.2.2`.
+3. Approve the `release` deployment in the workflow run.
+
+If the run fails after the gem is on rubygems.org, choose "Re-run failed jobs" and approve again if asked. The workflow skips the gem push and publishes the image.
+
+Never move or re-push a tag once its version is on rubygems.org. To fix a release, release a new version.

@@ -7,7 +7,6 @@ AllCops:
     - 'lib/license_finder/reports/**/*'
     - 'features/fixtures/**/*'
     - 'releases/**/*'
-    - 'ci/**/*'
     - 'tmp/**/*'
     - 'Gemfile'
 
