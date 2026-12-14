@@ -5,6 +5,8 @@
 #   bin/ci                   # bin/setup, then the specs and all the features
 #   bin/ci spec              # bin/setup, then the specs
 #   bin/ci features [SHARD]  # bin/setup, then the features, or one shard of them (see features/shards.yml)
+#
+# Each first runs actionlint and zizmor on the workflows, if they are installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,6 +19,14 @@ case "${suite}" in
     ;;
 esac
 export FEATURES_SHARD="${2:-}"
+
+# The toolchain image has neither tool, so lint the workflows only where they are installed.
+if command -v actionlint > /dev/null; then
+  (set -x; actionlint)
+fi
+if command -v zizmor > /dev/null; then
+  (set -x; zizmor .)
+fi
 
 bin/setup
 
