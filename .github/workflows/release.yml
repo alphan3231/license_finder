@@ -59,9 +59,19 @@ jobs:
         with:
           images: ghcr.io/sparklemotion/license_finder
           tags: type=semver,pattern={{version}}
+      # Replace the toolchain stage with the image ci.yml pushed for this hash. The hash must match the one in ci.yml.
+      # When imagetools inspect fails, for example because the tag is missing, the build runs the toolchain stage from zero.
+      - id: toolchain
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/license_finder-toolchain"
+          hash="$(cat Dockerfile swift-all-keys.asc | sha256sum | cut -c1-16)"
+          if digest="$(docker buildx imagetools inspect "${repository}:${hash}" --format '{{.Manifest.Digest}}')"; then
+            echo "build-contexts=toolchain=docker-image://${repository}@${digest}" >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          build-contexts: ${{ steps.toolchain.outputs.build-contexts }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
