@@ -73,7 +73,7 @@ Gem::Specification.new do |s|
   s.add_development_dependency 'rspec-its', '~> 1.3.0'
   s.add_development_dependency 'rubocop', '~> 1.93.0'
   s.add_development_dependency 'rubocop-performance', '~> 1.27.0'
-  s.add_development_dependency 'webmock', '~> 3.14'
+  s.add_development_dependency 'webmock', '~> 5.1'
 
   s.add_development_dependency 'nokogiri', '~>1.10'
   s.add_development_dependency 'rack', '~> 3.0.0'
