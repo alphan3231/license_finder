@@ -1,9 +1,5 @@
 # License Finder
 
-License Finder now lives here, forked from [pivotal/LicenseFinder](https://github.com/pivotal/LicenseFinder), which nobody maintains. See [pivotal/LicenseFinder#1073](https://github.com/pivotal/LicenseFinder/issues/1073) for the background.
-
-[![Code Climate](https://codeclimate.com/github/pivotal/LicenseFinder.png)](https://codeclimate.com/github/pivotal/LicenseFinder)
-
 [![CI](https://github.com/sparklemotion/license_finder/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sparklemotion/license_finder/actions/workflows/ci.yml?query=branch%3Amain)
 
 LicenseFinder works with your package managers to find dependencies,
@@ -161,13 +157,13 @@ $ dlf "bundle install && license_finder"
 
 You can better understand the way this script works by looking at its source, but for
 reference it will mount your current directory at the path `/scan` and run any commands
-passed to it from that directory. If your command has `&&`, ensure you quote the command. 
+passed to it from that directory. If your command has `&&`, ensure you quote the command.
 If it does not, ensure the command is not quoted.
 
 Note that the docker image will run the gem which is installed within it.
 So the docker image tagged `7.0.0` will run *License Finder Version 7.0.0*
 
-See the [contributing guide](https://github.com/sparklemotion/license_finder/blob/main/CONTRIBUTING.md) for information on development. 
+See the [contributing guide](https://github.com/sparklemotion/license_finder/blob/main/CONTRIBUTING.md) for information on development.
 
 ### Activation
 
@@ -195,7 +191,7 @@ languages, as long as that language has a package definition in the project dire
 * `vendor/vendor.json` file (for `govendor`)
 * `Gopkg.lock` file (for `dep`)
 * `Godeps/Godeps.json` (for `godep`)
-* `*.envrc` file (for `go`) 
+* `*.envrc` file (for `go`)
 * `go.mod` file (for `go mod`)
 * `vendor.conf` file (for `trash`)
 * `yarn.lock` file (for `yarn`)
@@ -352,9 +348,9 @@ to only a specific version of the dependency:
 $ license_finder licenses add my_unknown_dependency MIT --version=1.0.0
 ```
 
-Please note that adding a license to a specific version of a dependency will 
-cause any licenses previously added to all versions of that dependency to be 
-forgotten. Similarly, adding a license to all versions of a dependency will 
+Please note that adding a license to a specific version of a dependency will
+cause any licenses previously added to all versions of that dependency to be
+forgotten. Similarly, adding a license to all versions of a dependency will
 override any licenses previously added to specific versions of that dependency.
 
 There are several ways in which you can remove licenses that were previously
@@ -587,6 +583,11 @@ And save a `LICENSE` file which contains your license text in your repo.
 ## Contributing
 
 See [CONTRIBUTING.md](https://github.com/sparklemotion/license_finder/blob/main/CONTRIBUTING.md).
+
+
+## History
+
+In 2026-12, License Finder was moved from [pivotal/LicenseFinder](https://github.com/pivotal/LicenseFinder). See [pivotal/LicenseFinder#1073](https://github.com/pivotal/LicenseFinder/issues/1073) for background context.
 
 
 ## License
