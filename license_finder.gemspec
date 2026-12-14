@@ -77,7 +77,7 @@ Gem::Specification.new do |s|
 
   s.add_development_dependency 'nokogiri', '~>1.10'
   s.add_development_dependency 'rack', '~> 3.0.0'
-  s.add_development_dependency 'rack-test', '> 0.7', '~> 2.1.0'
+  s.add_development_dependency 'rack-test', '> 0.7', '~> 2.3.0'
 
   s.files         = `git ls-files`.split("\n").reject { |f| f.start_with?('spec', 'features') || %w[bin/ci bin/setup].include?(f) }
   s.executables   = %w[license_finder license_finder_pip.py]
