@@ -62,7 +62,11 @@ jobs:
           FROM_ZERO: ${{ github.event_name == 'schedule' || inputs.from-zero }}
         run: |
           repository="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/license_finder-toolchain"
-          hash="$(git ls-files -z Dockerfile swift-all-keys.asc spec/fixtures/maven-with-subprojects spec/fixtures/gradle-with-subprojects | xargs -0 cat | sha256sum | cut -c1-16)"
+          stage_inputs=(Dockerfile swift-all-keys.asc
+            spec/fixtures/maven-with-subprojects spec/fixtures/gradle-with-subprojects
+            features/fixtures/pom.xml features/fixtures/pom_no_deps.xml features/fixtures/build.gradle features/fixtures/sbt
+            features/fixtures/{single-module,multi-module,file-based-libs,alternate-build-file,kts-build-file}-gradle)
+          hash="$(git ls-files -z "${stage_inputs[@]}" | xargs -0 cat | sha256sum | cut -c1-16)"
           image="${repository}:${hash}"
           if [[ "${FROM_ZERO}" == "true" ]]; then
             build=from-zero
@@ -209,10 +213,14 @@ jobs:
       - name: bin/ci features ${{ matrix.shard }}
         env:
           SHARD: ${{ matrix.shard }}
+          NETWORK: ${{ matrix.shard == 'jvm' && 'none' || 'bridge' }}
+        # The jvm shard runs with no network, like the specs: the first container installs the gems
+        # into the "mise" volume, and the second runs the features.
         run: |
-          docker run --rm \
-            --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0='*' \
-            --volume "${GITHUB_WORKSPACE}:/tmp/build/LicenseFinder" \
-            --workdir /tmp/build/LicenseFinder \
-            "${IMAGE}" \
-            bin/ci features "${SHARD}"
+          docker_run=(docker run --rm
+            --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0='*'
+            --volume mise:/root/.local/share/mise
+            --volume "${GITHUB_WORKSPACE}:/tmp/build/LicenseFinder"
+            --workdir /tmp/build/LicenseFinder)
+          "${docker_run[@]}" "${IMAGE}" bin/setup
+          "${docker_run[@]}" --network "${NETWORK}" "${IMAGE}" bin/ci features "${SHARD}"

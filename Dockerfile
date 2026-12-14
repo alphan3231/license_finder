@@ -288,6 +288,29 @@ RUN set -e; \
     done; \
     rm -rf /tmp/fixtures
 
+# The jvm feature shard also runs with no network, so run its mvn, gradle and sbt commands on its fixtures.
+COPY features/fixtures/pom.xml /tmp/fixtures/maven/pom.xml
+COPY features/fixtures/pom_no_deps.xml /tmp/fixtures/maven-no-deps/pom.xml
+COPY features/fixtures/build.gradle /tmp/fixtures/gradle/bare-gradle/build.gradle
+COPY features/fixtures/single-module-gradle /tmp/fixtures/gradle/single-module-gradle
+COPY features/fixtures/multi-module-gradle /tmp/fixtures/gradle/multi-module-gradle
+COPY features/fixtures/file-based-libs-gradle /tmp/fixtures/gradle/file-based-libs-gradle
+COPY features/fixtures/alternate-build-file-gradle /tmp/fixtures/gradle/alternate-build-file-gradle
+COPY features/fixtures/kts-build-file-gradle /tmp/fixtures/gradle/kts-build-file-gradle
+COPY features/fixtures/sbt /tmp/fixtures/sbt
+RUN set -e; \
+    for dir in /tmp/fixtures/maven /tmp/fixtures/maven-no-deps; do \
+      (cd "$dir" \
+        && mvn -q install \
+        && mvn -q org.codehaus.mojo:license-maven-plugin:download-licenses \
+        && mvn help:evaluate -Dexpression=settings.localRepository -q -DforceStdout > /dev/null); \
+    done; \
+    for dir in /tmp/fixtures/gradle/*; do \
+      (cd "$dir" && gradle --no-daemon downloadLicenses properties > /dev/null); \
+    done; \
+    (cd /tmp/fixtures/sbt && sbt update dumpLicenseReport > /dev/null); \
+    rm -rf /tmp/fixtures
+
 FROM toolchain
 
 # install license_finder

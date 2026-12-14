@@ -15,6 +15,7 @@ jvm:
   - package_managers/gradle_spec.rb
   - package_managers/maven_spec.rb
   - package_managers/sbt_spec.rb
+  - report/java_groups_spec.rb
 go:
   - package_managers/dep_spec.rb
   - package_managers/glide_spec.rb
@@ -27,5 +28,4 @@ reports:
   - report/composite_spec.rb
   - report/csv_spec.rb
   - report/html_spec.rb
-  - report/java_groups_spec.rb
   - report/subproject_spec.rb
