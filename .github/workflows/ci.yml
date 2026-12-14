@@ -31,7 +31,7 @@ jobs:
       - run: bundle install
       - run: bundle exec rubocop
 
-  # The toolchain image is the Dockerfile's "toolchain" stage, tagged by a hash of Dockerfile and swift-all-keys.asc.
+  # The toolchain image is the Dockerfile's "ci" stage, tagged by a hash of the files that the stage reads: Dockerfile, swift-all-keys.asc and the fixtures it copies.
   # Pull requests from forks and from Dependabot cannot push to GHCR, so when the image is missing they build it and pass it as an artifact.
   # Scheduled builds, and manual builds with from-zero checked, ignore the cache and push a "from-zero-<hash>" tag that nothing else uses, so upstream drift fails that run alone.
   # The three build steps must take the same build parameters, and the hash must cover any build-arg.
@@ -62,7 +62,7 @@ jobs:
           FROM_ZERO: ${{ github.event_name == 'schedule' || inputs.from-zero }}
         run: |
           repository="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/license_finder-toolchain"
-          hash="$(cat Dockerfile swift-all-keys.asc | sha256sum | cut -c1-16)"
+          hash="$(git ls-files -z Dockerfile swift-all-keys.asc spec/fixtures/maven-with-subprojects spec/fixtures/gradle-with-subprojects | xargs -0 cat | sha256sum | cut -c1-16)"
           image="${repository}:${hash}"
           if [[ "${FROM_ZERO}" == "true" ]]; then
             build=from-zero
@@ -86,7 +86,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          target: toolchain
+          target: ci
           tags: ${{ steps.plan.outputs.image }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           push: true
@@ -96,7 +96,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          target: toolchain
+          target: ci
           tags: ${{ steps.plan.outputs.image }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           push: true
@@ -105,7 +105,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          target: toolchain
+          target: ci
           tags: ${{ steps.plan.outputs.image }}
           outputs: type=docker,dest=${{ runner.temp }}/image.tar
           cache-from: type=registry,ref=${{ steps.plan.outputs.repository }}:buildcache
@@ -159,19 +159,22 @@ jobs:
         env:
           RUBY_UNDER_TEST: ${{ matrix.ruby == 'head' && 'ruby-dev' || matrix.ruby }}
         # The checkout belongs to the runner user, not root, so git in the container needs safe.directory.
+        # The specs run with no network: the first container installs the Ruby under test and the gems
+        # into the "mise" volume, and the second runs the specs.
         run: |
-          docker run --rm \
-            --env RUBY_UNDER_TEST \
-            --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0='*' \
-            --volume "${GITHUB_WORKSPACE}:/tmp/build/LicenseFinder" \
-            --workdir /tmp/build/LicenseFinder \
-            "${IMAGE}" \
-            bash -ec '
-              mise install "ruby@${RUBY_UNDER_TEST}"
-              mise exec "ruby@${RUBY_UNDER_TEST}" -- gem install rubygems-update --no-document
-              mise exec "ruby@${RUBY_UNDER_TEST}" -- update_rubygems --no-document
-              mise exec "ruby@${RUBY_UNDER_TEST}" -- bin/ci spec
-            '
+          docker_run=(docker run --rm
+            --env RUBY_UNDER_TEST
+            --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0='*'
+            --volume mise:/root/.local/share/mise
+            --volume "${GITHUB_WORKSPACE}:/tmp/build/LicenseFinder"
+            --workdir /tmp/build/LicenseFinder)
+          "${docker_run[@]}" "${IMAGE}" bash -ec '
+            mise install "ruby@${RUBY_UNDER_TEST}"
+            mise exec "ruby@${RUBY_UNDER_TEST}" -- gem install rubygems-update --no-document
+            mise exec "ruby@${RUBY_UNDER_TEST}" -- update_rubygems --no-document
+            mise exec "ruby@${RUBY_UNDER_TEST}" -- bin/setup
+          '
+          "${docker_run[@]}" --network none "${IMAGE}" mise exec "ruby@${RUBY_UNDER_TEST}" -- bin/ci spec
 
   feature-shards:
     runs-on: ubuntu-latest

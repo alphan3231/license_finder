@@ -272,6 +272,22 @@ RUN apt -q update && apt install -y autoconf libffi-dev libgdbm-dev libreadline-
 ENV PATH=/root/.local/share/mise/installs/ruby/${RUBY_VERSION}/bin:$PATH
 RUN gem update --system && gem install bundler
 
+# CI runs the specs with no network. Some specs run mvn and gradle on these fixtures,
+# so run the same commands here to download what they need into ~/.m2 and ~/.gradle.
+FROM toolchain AS ci
+COPY spec/fixtures/maven-with-subprojects /tmp/fixtures/maven-with-subprojects
+COPY spec/fixtures/gradle-with-subprojects /tmp/fixtures/gradle-with-subprojects
+RUN set -e; \
+    for pom in $(find /tmp/fixtures/maven-with-subprojects -name pom.xml); do \
+      (cd "$(dirname "$pom")" && mvn help:evaluate -Dexpression=project.parent -q -DforceStdout > /dev/null); \
+    done; \
+    cd /tmp/fixtures/gradle-with-subprojects; \
+    ./gradlew --no-daemon properties > /dev/null; \
+    for build in */build.gradle; do \
+      (cd "$(dirname "$build")" && gradle --no-daemon properties > /dev/null); \
+    done; \
+    rm -rf /tmp/fixtures
+
 FROM toolchain
 
 # install license_finder
