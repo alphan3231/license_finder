@@ -4,16 +4,53 @@
 
 ### Ruby support
 
-* Require Ruby 3.2 or later. Ruby 3.1 and older have reached end of life. - [#169](https://github.com/sparklemotion/license_finder/pull/169)
+* Require Ruby 3.3 or later. Ruby 3.2 and older have reached end of life. - [#169](https://github.com/sparklemotion/license_finder/pull/169), [#180](https://github.com/sparklemotion/license_finder/pull/180)
+
+### Fixed
+
+* On Windows, `license_finder --prepare` restores a NuGet project that has a `packages.config` file and no solution file. Before, the retry with `-PackagesDirectory` failed with `The given path's format is not supported.`, because it passed `/C:/Users/...` as the directory. - [#186](https://github.com/sparklemotion/license_finder/pull/186)
+* On Windows, the `gradle` package manager runs `gradle`, not `gradle.bat`, for a project without a Gradle wrapper. Before, `license_finder` skipped the project when Gradle was installed without `gradle.bat` on the `PATH`, as Chocolatey installs it. - [#186](https://github.com/sparklemotion/license_finder/pull/186)
+* On Windows, the `maven` package manager scans a project that has a Maven wrapper, `mvnw.cmd`. Before, `license_finder` skipped the project and reported no dependencies, because its install check ran `where` on the wrapper's path, which `where` rejects. - [#186](https://github.com/sparklemotion/license_finder/pull/186)
+* `pub` finds the licenses of hosted packages that Flutter 3 caches in `hosted/pub.dev`. Before, it reported them as `unknown`. - [#182](https://github.com/sparklemotion/license_finder/pull/182)
+* `sbt` reports a dependency's version without the homepage that current `sbt-license-report` releases append to it. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The `conan` package manager supports Conan 2. Before, it reported no packages, or hung, on a Conan 2 project. - [#183](https://github.com/sparklemotion/license_finder/pull/183)
+* The `conan` package manager reports the license that each package's recipe declares, as `conan graph info` shows it. Before, it read a license file that the conanfile's `[imports]` section copied into the project, and Conan 2 has no `[imports]`. Packages that only the build context requires, such as `cmake` from `[tool_requires]`, are in the `build` group. - [#183](https://github.com/sparklemotion/license_finder/pull/183)
 
 ### Dependencies
 
 * Declare the `rexml` dependency. The `nuget` package manager and the JUnit report use it, and `rexml` is a bundled gem, not a default gem, on Ruby 3.0 and later. - [#169](https://github.com/sparklemotion/license_finder/pull/169)
 
+### Removed
+
+* The `conan` package manager no longer supports Conan 1. - [#183](https://github.com/sparklemotion/license_finder/pull/183)
+* Remove the `govendor` package manager. `govendor` is deprecated in favor of Go modules, and it fails with Go 1.27. `--enabled-package-managers govendor`, or `govendor` in `enabled_package_managers`, now raises `Unsupported package manager: govendor`. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The `gradle` package manager no longer supports Gradle 6 or older. On Gradle 6, `license_finder` fails with `unable to resolve class groovy.xml.XmlSlurper`. - [#184](https://github.com/sparklemotion/license_finder/pull/184)
+* Remove NuGet 3.5.0, which `license_finder` used for projects with a `.vcproj` file. They use the current `nuget.exe`, like other projects. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+
+### Changed
+
+* The `gradle` package manager supports Gradle 7 or later, including Gradle 9, and Gradle projects no longer need the [license-gradle-plugin](https://github.com/hierynomus/license-gradle-plugin). `license_finder` runs Gradle with an init script that reports the dependencies in each project's `runtimeClasspath` configuration and the licenses in their POMs. A build that still applies the plugin needs no change, and you can remove the plugin. A build that set the plugin's `dependencyConfiguration` to another configuration must set `licenseFinderConfiguration` in `gradle.properties` instead. - [#184](https://github.com/sparklemotion/license_finder/pull/184)
+* When a POM names a license only by its URL, the `gradle` package manager reports the URL as the license name. Before, the name was empty. - [#184](https://github.com/sparklemotion/license_finder/pull/184)
+* The `conan` package manager runs `conan install .` only when you pass `--prepare` or `--prepare-no-fail`, because `conan graph info` does not need it. - [#183](https://github.com/sparklemotion/license_finder/pull/183)
+
 ### Docker image
 
+* The image has Conan 2.35.0 in its own virtualenv, up from 1.51.3. - [#183](https://github.com/sparklemotion/license_finder/pull/183), [#180](https://github.com/sparklemotion/license_finder/pull/180)
 * The image runs License Finder on Ruby 4.0.10, up from 3.2.3. - [#168](https://github.com/sparklemotion/license_finder/pull/168)
 * The image installs Ruby with [mise](https://mise.jdx.dev/) instead of rvm, so the `rvm` command is gone. To use another Ruby in the image, run `mise install ruby@VERSION` and `mise exec ruby@VERSION -- COMMAND`. - [#168](https://github.com/sparklemotion/license_finder/pull/168)
+* The image's `CMD` is in exec form. It still starts a login shell in `/scan`. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image no longer sets `GO_LANG_VERSION`, `SBT_VERSION`, `GRADLE_VERSION` or `PIP3_INSTALL_VERSION` in the environment. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image is based on Ubuntu 26.04, up from 22.04. It has `brz`, which provides the `bzr` command. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image has Node.js 26, up from 18. It installs yarn 1 with npm instead of from the yarn apt repository. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image has Ubuntu's OpenJDK 25 instead of JDK 12, Gradle 9.9.4, up from 5.6.4, and sbt 1.13.2, up from 1.3.3. A project whose Gradle wrapper is older than 9.1 does not run on JDK 25. - [#180](https://github.com/sparklemotion/license_finder/pull/180), [#184](https://github.com/sparklemotion/license_finder/pull/184)
+* The image has Go 1.27.5, up from 1.17.13, and glide 0.13.3 from its GitHub release. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image has Ubuntu's Python 3.14 and pip 25.1.1, with `PIP_BREAK_SYSTEM_PACKAGES=1` and `PIP_IGNORE_INSTALLED=1` set. It no longer pins pip to 20.0.2. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image installs conda from Miniforge instead of Miniconda. Its only channel is conda-forge, which needs no Anaconda terms of service. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image has Ubuntu's Erlang/OTP 27 instead of the RabbitMQ Cloudsmith repository's, Elixir 1.20.5, up from 1.16.3, and rebar3 3.28.1, up from 3.23.0. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image has Ubuntu's PHP 8.5 instead of PHP 7.4 from the ondrej PPA. It no longer sets `TZ`. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image has Ubuntu's .NET 10 SDK. The .NET 6 and 7 SDKs that it replaces did not run in the image. A project that pins an older SDK in `global.json` needs a `rollForward` policy. The image has Ubuntu's Mono instead of the Mono project's. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image has Swift 6.4.4, up from 5.8. It no longer sets the `SWIFT_SIGNING_KEY`, `SWIFT_PLATFORM`, `SWIFT_BRANCH`, `SWIFT_VERSION` or `SWIFT_WEBROOT` environment variables. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
+* The image has Flutter 3.50.3, up from 2.8.1. - [#180](https://github.com/sparklemotion/license_finder/pull/180)
 
 ## [7.2.3] / 2026-12-11
 

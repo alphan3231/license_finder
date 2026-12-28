@@ -21,6 +21,7 @@ The `GIT_CONFIG_*` variables let git, which runs as root in the container, read 
 `bin/ci` runs `bin/setup`, then the unit tests (`rake spec`) and the feature tests (`rake features`).
 `bin/ci spec` runs only the unit tests, and `bin/ci features` only the feature tests.
 CI runs the feature tests in parallel shards, which `features/shards.yml` defines; `bin/ci features SHARD` runs one of them.
+A feature test tagged `macos` or `windows` runs only on that OS. CI runs those in the `features (macos)` and `features (windows)` jobs, with `rspec --tag macos features/features` or `rspec --tag windows features/features`.
 
 The image runs License Finder on its own Ruby. To run the tests on another Ruby, install it with mise:
 
@@ -90,7 +91,7 @@ To successfully run the test suite, you will need the following installed:
 - Gradle (requires Java)
 - Pip (requires python)
 - Rebar (requires erlang)
-- GoDep, GoWorkspace, govendor, Glide, Dep, and Gvt (requires golang)
+- GoDep, GoWorkspace, Glide, Dep, and Gvt (requires golang)
 - CocoaPods (requires ruby)
 - Bundler (requires ruby)
 - Carthage (requires homebrew)
@@ -125,7 +126,7 @@ JAVA_OPTS='-client -XX:+TieredCompilation -XX:TieredStopAtLevel=1' JRUBY_OPTS='-
 
 ### Gradle
 
-You'll need a gradle version >= 1.8.
+You'll need Gradle 7 or later.
 
 ## Releasing
 

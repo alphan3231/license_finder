@@ -79,13 +79,7 @@ module LicenseFinder
     end
 
     def nuget_binary
-      legacy_vcproj = Dir['**/*.vcproj'].any?
-
-      if legacy_vcproj
-        '/usr/local/bin/nugetv3.5.0.exe'
-      else
-        '/usr/local/bin/nuget.exe'
-      end
+      '/usr/local/bin/nuget.exe'
     end
 
     def package_management_command
@@ -105,7 +99,7 @@ module LicenseFinder
         if stderr.include?('-PackagesDirectory')
           logger.info cmd, 'trying fallback prepare command', color: :magenta
 
-          cmd = "#{cmd} -PackagesDirectory /#{Dir.home}/.nuget/packages"
+          cmd = "#{cmd} -PackagesDirectory #{Dir.home}/.nuget/packages"
           stdout, stderr, status = Cmd.run(cmd)
           return if status.success?
 
