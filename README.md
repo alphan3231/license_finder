@@ -21,31 +21,30 @@ and give you an actionable exception report.
 
 | Project Type | Package Manager | Tested on Version |
 | ------------ |-----------------|------------------:|
-| Ruby Gems    | bundler         | 2.3.7 |
-| Python 2.7 Eggs  | pip2            | 19.0.2 |
-| Python 3.5 Eggs  | pip3            | 20.0.2 |
-| Node.js      | npm             | 6.4.1 |
-| Bower        | bower           | 1.8.4 |
-| Nuget (without license discovery) | nuget           | 4.7.1.5393 |
+| Ruby Gems    | bundler         | 4.1.2 |
+| Python 3 Eggs  | pip3            | 25.1.1 |
+| C++, C       | conan           | 2.35.0 |
+| Node.js      | npm             | 11.21.3 |
+| Bower        | bower           | 1.8.14 |
+| Nuget (without license discovery) | nuget           | 8.0.1 |
 | Godep        | Godep           | 80 |
-| Go workspace | Go lang         | 1.11.5 |
-| Go modules   | Go lang         | 1.14.3 |
-| Java         | maven           | 3.6.0 |
-| Java         | gradle          | 5.6.4 |
+| Go workspace | Go lang         | 1.27.5 |
+| Go modules   | Go lang         | 1.27.5 |
+| Dart, Flutter | pub            | Flutter 3.50.3 |
+| Java         | maven           | 3.9.12 |
+| Java         | gradle          | 9.9.4 |
+| Scala        | sbt             | 1.13.2 |
 
 ### Experimental project types
 
 * Erlang (via `rebar` and `Erlang.mk`)
 * Objective-C, Swift (via Carthage, CocoaPods \[0.39 and below. See [CocoaPods Specs Repo Sharding](http://blog.cocoapods.org/Sharding/)\]) and Swift Package Manager(SPM)
 * Elixir (via `mix`)
-* Golang (via `gvt`, `glide`,`dep`, `trash` and `govendor`)
+* Golang (via `gvt`, `glide`,`dep` and `trash`)
 * JavaScript (via `yarn`)
-* C++/C (via `conan`)
-* Scala (via `sbt`)
 * Rust (via `cargo`)
 * PHP (via `composer`)
 * Python (via `Conda`, `pipenv`)
-* Flutter (via `flutter pub`)
 
 ## Installation
 
@@ -60,7 +59,7 @@ repos:
       - id: license-finder
 ```
 
-Running License Finder directly requires Ruby 2.6.0 or greater. If you have an
+Running License Finder directly requires Ruby 3.3.0 or greater. If you have an
 older version of Ruby installed, you can update via Homebrew:
 
 ```sh
@@ -188,7 +187,6 @@ languages, as long as that language has a package definition in the project dire
 * `*.csproj` (for `dotnet`)
 * `vendor/manifest` or `*/vendor/manifest` file (for `gvt`)
 * `glide.lock` file (for `glide`)
-* `vendor/vendor.json` file (for `govendor`)
 * `Gopkg.lock` file (for `dep`)
 * `Godeps/Godeps.json` (for `godep`)
 * `*.envrc` file (for `go`)
@@ -397,7 +395,7 @@ $ license_finder dependencies remove my_js_dep
 Sometimes a project will have development or test dependencies which
 you don't want to track.  You can exclude theses dependencies by running
 `license_finder ignored_groups`.  (Currently this only works for packages
-managed by Bundler, NPM, Yarn, Maven, Pip2, Pip3, and Nuget.)
+managed by Bundler, NPM, Yarn, Maven, Pip2, Pip3, Nuget, and Conan.)
 
 On rare occasions a package manager will report an individual dependency
 that you want to exclude from all reports, even though it is approved.
@@ -492,32 +490,29 @@ enabled_package_managers:
 
 ### Gradle Projects
 
-`license_finder` supports both Gradle 1.x and Gradle 2.x. You need to have installed
-the license-gradle-plugin in your project:
-[https://github.com/hierynomus/license-gradle-plugin](https://github.com/hierynomus/license-gradle-plugin)
+`license_finder` supports Gradle 7 and later, with no change to your build. It runs Gradle
+with an init script that adds a `licenseFinderReport` task to every project. The task reports the
+dependencies in the project's `runtimeClasspath` configuration, with the licenses that each
+dependency's POM declares or, when it declares none, those of its nearest ancestor POM that does.
 
-By default, `license_finder` will report on Gradle's "runtime" dependencies. If
-you want to generate a report for some other dependency configuration (e.g.
-Android projects will sometimes specify their meaningful dependencies in the
-"compile" group), you can specify it in your project's `build.gradle`:
+To report on another configuration, such as an Android variant's `releaseRuntimeClasspath`, set
+the `licenseFinderConfiguration` property in your project's `gradle.properties`. The property in
+the root project's `gradle.properties` applies to every project, and a project without that
+configuration reports `runtimeClasspath` instead, with a warning:
 
 ```
-// Must come *after* applying the appropriate plugin from [https://github.com/hierynomus/license-gradle-plugin](https://github.com/hierynomus/license-gradle-plugin)
-
-downloadLicenses {
-  dependencyConfiguration "compile"
-}
+licenseFinderConfiguration=releaseRuntimeClasspath
 ```
+
+Earlier versions of `license_finder` ran the `downloadLicenses` task of the
+[license-gradle-plugin](https://github.com/hierynomus/license-gradle-plugin), which does not run on
+Gradle 9. You can remove the plugin from your build.
 
 ### Conan Projects
 
-`license_finder` supports Conan. You need to have the following lines in your conanfile.txt for `license_finder` to retrieve dependencies' licenses.
-Ensure that `conan install` does not generate an error.
-
-```
-[imports]
-., license* -> ./licenses @ folder=True, ignore_case=True
-```
+`license_finder` supports Conan 2. It reports the license that each package's recipe declares, as `conan graph info` shows it.
+Packages that only the build context requires, such as `cmake` from `[tool_requires]`, are in the `build` group. To leave them out, run `license_finder ignored_groups add build`.
+`license_finder` does not report packages that the profile provides with `[platform_requires]` or `[platform_tool_requires]`, because Conan has no recipe for them.
 
 ### SBT Projects
 
@@ -534,7 +529,7 @@ licenseConfigurations := Set("compile", "provided")
 
 ## Requirements
 
-`license_finder` requires ruby >= 2.6.0.
+`license_finder` requires ruby >= 3.3.0.
 
 
 ## Upgrading

@@ -52,6 +52,9 @@ module LicenseFinder
     end
 
     def command_exists?(command)
+      # `where` rejects a path; it takes only a file name.
+      return File.exist?(command) if LicenseFinder::Platform.windows? && File.dirname(command) != '.'
+
       _stdout, _stderr, status =
         if LicenseFinder::Platform.windows?
           Cmd.run("where #{command}")
@@ -155,7 +158,6 @@ require 'license_finder/package_managers/go_15vendorexperiment'
 require 'license_finder/package_managers/go_dep'
 require 'license_finder/package_managers/gvt'
 require 'license_finder/package_managers/glide'
-require 'license_finder/package_managers/govendor'
 require 'license_finder/package_managers/go_modules'
 require 'license_finder/package_managers/trash'
 require 'license_finder/package_managers/bundler'

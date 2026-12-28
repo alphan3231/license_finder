@@ -129,7 +129,7 @@ module LicenseFinder
       end
 
       def add_channels(*list_of_channels)
-        list_of_channels = %w[defaults conda-forge] if list_of_channels.empty?
+        list_of_channels = %w[conda-forge] if list_of_channels.empty?
         add_to_file('environment.yml', "channels: [#{list_of_channels.join(',')}]")
       end
 
@@ -146,6 +146,10 @@ module LicenseFinder
     class PipProject < Project
       def add_dep
         add_to_file('requirements.txt', 'rsa==3.1.4')
+      end
+
+      def add_dep_installed_by_ubuntu
+        add_to_file('requirements.txt', 'requests==2.25.1')
       end
 
       def add_dep_with_platform(platform)
@@ -250,6 +254,12 @@ module LicenseFinder
       end
     end
 
+    class MavenWrapperProject < Project
+      def add_dep
+        clone('maven-wrapper')
+      end
+    end
+
     class SbtProject < Project
       def add_dep
         install_fixture('sbt')
@@ -283,9 +293,27 @@ module LicenseFinder
         end
       end
 
+      class Wrapper < Project
+        def add_dep
+          clone('gradle-wrapper')
+        end
+      end
+
       class FileBasedLibs < Project
         def add_dep
           clone('file-based-libs-gradle')
+        end
+      end
+
+      class ParentPom < Project
+        def add_dep
+          clone('parent-pom-gradle')
+        end
+      end
+
+      class CustomConfiguration < Project
+        def add_dep
+          clone('custom-configuration-gradle')
         end
       end
     end
@@ -455,23 +483,6 @@ module LicenseFinder
     #   end
     # end
 
-    class GovendorProject < Project
-      def add_dep
-        clone('gopath_govendor')
-      end
-
-      def install
-        orig_gopath = ENV['GOPATH']
-        ENV['GOPATH'] = "#{project_dir}/gopath_govendor"
-        shell_out('govendor sync')
-        ENV['GOPATH'] = orig_gopath
-      end
-
-      def shell_out(command)
-        ProjectDir.new(Paths.project.join('gopath_govendor', 'src')).shell_out(command)
-      end
-    end
-
     class CompositeProject < Project
       def add_dep
         clone('single-module-gradle')
@@ -495,13 +506,16 @@ module LicenseFinder
       end
 
       def install
-        shell_out('carthage bootstrap')
+        shell_out('carthage bootstrap --no-build')
       end
     end
 
     class SpmProject < Project
       def add_dep
         install_fixture('Package.swift')
+        # xcodebuild resolves a package only if its target has sources.
+        project_dir.join('Sources', 'Test').mkpath
+        add_to_file('Sources/Test/main.swift', '')
       end
 
       def install

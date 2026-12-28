@@ -160,7 +160,7 @@ module LicenseFinder
         ]
 
         expect(nuget.current_packages.map(&:name).uniq).to match_array(deps)
-        expect(nuget.current_packages.map(&:install_path).uniq).to match_array(install_paths)
+        expect(nuget.current_packages.map { |p| p.install_path && File.expand_path(p.install_path) }.uniq).to match_array(install_paths)
       end
 
       # cannot run on JRuby due to https://github.com/fakefs/fakefs/issues/303
@@ -201,22 +201,9 @@ module LicenseFinder
       end
 
       describe '.package_management_command' do
-        context 'no .vcproj file found' do
-          it 'returns the correct package management command' do
-            nuget = Nuget.new project_path: Pathname.new('app')
-            expect(nuget.package_management_command).to eq(nuget_cmd)
-          end
-        end
-
-        context '.vcproj file found' do
-          include FakeFS::SpecHelpers
-
-          it 'returns the correct package management command' do
-            FileUtils.mkdir_p 'app'
-            FileUtils.touch 'app/legacy-project.vcproj'
-            nuget = Nuget.new project_path: Pathname.new('app')
-            expect(nuget.package_management_command).to eq(nuget_legacy_cmd)
-          end
+        it 'returns the correct package management command' do
+          nuget = Nuget.new project_path: Pathname.new('app')
+          expect(nuget.package_management_command).to eq(nuget_cmd)
         end
       end
 
@@ -266,7 +253,7 @@ Cannot determine the packages folder to restore NuGet packages. Please specify e
             nuget2 = Nuget.new project_path: Pathname.new('app'), log_directory: log_directory, logger: quiet_logger
             expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore MyApp1.sln && #{nuget_cmd} restore MyApp2.sln")
                                               .and_return([nuget_restore_output, '', cmd_success])
-            expect(SharedHelpers::Cmd).to_not receive(:run).with("#{nuget_cmd} restore MyApp1.sln && #{nuget_cmd} restore MyApp2.sln -PackagesDirectory /#{Dir.home}/.nuget/packages")
+            expect(SharedHelpers::Cmd).to_not receive(:run).with("#{nuget_cmd} restore MyApp1.sln && #{nuget_cmd} restore MyApp2.sln -PackagesDirectory #{Dir.home}/.nuget/packages")
             expect { nuget2.prepare }.to_not raise_error
           end
         end
@@ -280,7 +267,7 @@ Cannot determine the packages folder to restore NuGet packages. Please specify e
           it 'should call nuget restore' do
             expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore")
                                                        .and_return([nuget_restore_output, '', cmd_success])
-            expect(SharedHelpers::Cmd).to_not receive(:run).with("#{nuget_cmd} restore -PackagesDirectory /#{Dir.home}/.nuget/packages")
+            expect(SharedHelpers::Cmd).to_not receive(:run).with("#{nuget_cmd} restore -PackagesDirectory #{Dir.home}/.nuget/packages")
             expect { nuget.prepare }.to_not raise_error
           end
 
@@ -288,7 +275,7 @@ Cannot determine the packages folder to restore NuGet packages. Please specify e
             it 'should call the fallback restore command with package directory set' do
               expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore")
                                                 .and_return(['', nuget_restore_error, cmd_failure])
-              expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore -PackagesDirectory /#{Dir.home}/.nuget/packages")
+              expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore -PackagesDirectory #{Dir.home}/.nuget/packages")
                                                 .and_return([nuget_restore_output, '', cmd_success])
 
               expect { nuget.prepare }.to_not raise_error
@@ -299,7 +286,7 @@ Cannot determine the packages folder to restore NuGet packages. Please specify e
             it 'should raise an error' do
               expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore")
                                                 .and_return(['some bad output', 'nuget called failed - bad sln file', cmd_failure])
-              expect(SharedHelpers::Cmd).to_not receive(:run).with("#{nuget_cmd} restore -PackagesDirectory /#{Dir.home}/.nuget/packages")
+              expect(SharedHelpers::Cmd).to_not receive(:run).with("#{nuget_cmd} restore -PackagesDirectory #{Dir.home}/.nuget/packages")
 
               expected_err_msg = "Prepare command '#{nuget_cmd} restore' failed\nnuget called failed - bad sln file\nsome bad output"
               expect { nuget.prepare }.to raise_error(/#{expected_err_msg}/)
@@ -310,10 +297,10 @@ Cannot determine the packages folder to restore NuGet packages. Please specify e
             it 'should raise and error' do
               expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore")
                                                 .and_return(['', nuget_restore_error, cmd_failure])
-              expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore -PackagesDirectory /#{Dir.home}/.nuget/packages")
+              expect(SharedHelpers::Cmd).to receive(:run).with("#{nuget_cmd} restore -PackagesDirectory #{Dir.home}/.nuget/packages")
                                                 .and_return(['', 'nuget called failed - bad package error', cmd_failure])
 
-              expected_err_msg = "Prepare command '#{nuget_cmd} restore -PackagesDirectory /#{Dir.home}/.nuget/packages' failed\nnuget called failed - bad package error"
+              expected_err_msg = "Prepare command '#{nuget_cmd} restore -PackagesDirectory #{Dir.home}/.nuget/packages' failed\nnuget called failed - bad package error"
               expect { nuget.prepare }.to raise_error(/#{expected_err_msg}/)
             end
           end
@@ -344,7 +331,6 @@ Cannot determine the packages folder to restore NuGet packages. Please specify e
       end
 
       let(:nuget_cmd) { 'mono /usr/local/bin/nuget.exe' }
-      let(:nuget_legacy_cmd) { 'mono /usr/local/bin/nugetv3.5.0.exe' }
       let(:nuget_check) { 'which mono && ls /usr/local/bin/nuget.exe' }
       let(:nuget_location) { "/usr/local/mono\n/usr/local/bin/nuget.exe" }
 
@@ -357,7 +343,6 @@ Cannot determine the packages folder to restore NuGet packages. Please specify e
       end
 
       let(:nuget_cmd) { 'nuget' }
-      let(:nuget_legacy_cmd) { 'nuget' }
       let(:nuget_check) { 'where nuget' }
       let(:nuget_location) { 'C:\\ProgramData\\chocolatey\\bin\\NuGet.exe' }
 
